@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Cuadrante Segurex 06 — CAM Isabel de Moctezuma</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+    .shift-M { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .shift-T { background-color: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+    .shift-N { background-color: #e0e7ff; color: #1e3a8a; border: 1px solid #c7d2fe; }
+    .shift-V { background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .shift-L { background-color: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; }
+    .sticky-col { position: sticky; left: 0; z-index: 10; background: white; box-shadow: 2px 0 5px -2px rgba(0,0,0,0.08); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="pb-20">
+
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-lg shadow">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight">SEGUREX 06 — CAM Isabel de Moctezuma</h1>
+          <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+            <span id="syncIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="syncStatusText">Sincronizado (Local / Nube lista)</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Selector de usuario activo -->
+        <select id="activeUserSelect" onchange="changeActiveUser()" class="bg-slate-800 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-blue-500">
+        </select>
+        <button id="installPwaBtn" onclick="installPWA()" class="hidden bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow">
+          <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Instalar App</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-4">
+
+    <!-- TAB 1: CUADRANTE -->
+    <section id="tab-cuadrante" class="space-y-4">
+      <!-- Controles superiores -->
+      <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button onclick="prevMonth()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
+          <select id="monthSelect" onchange="renderAll()" class="font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-sm sm:text-base"></select>
+          <button onclick="nextMonth()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="document.getElementById('excelInput').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-file-excel"></i> Importar Excel OneDrive
+          </button>
+          <input type="file" id="excelInput" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
+
+          <button onclick="exportToExcel()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-file-export"></i> Exportar Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Leyenda rápida -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded font-semibold shift-M">M: 07:00-15:00</span>
+          <span class="px-2 py-0.5 rounded font-semibold shift-T">T: 15:00-23:00</span>
+          <span class="px-2 py-0.5 rounded font-semibold shift-N">N: 23:00-07:00</span>
+          <span class="px-2 py-0.5 rounded font-semibold shift-V">VAC: Vacaciones</span>
+          <span class="px-2 py-0.5 rounded font-semibold shift-L">L: Libre</span>
+        </div>
+        <span class="text-slate-500 italic"><i class="fa-solid fa-hand-pointer mr-1"></i>Toca cualquier turno para solicitar cambio o editar</span>
+      </div>
+
+      <!-- Tabla del Cuadrante -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-xs sm:text-sm" id="scheduleTable">
+            <thead id="scheduleHead" class="bg-slate-50 border-b border-slate-200 text-slate-600"></thead>
+            <tbody id="scheduleBody" class="divide-y divide-slate-200"></tbody>
+            <tfoot id="scheduleFoot" class="bg-slate-50 border-t-2 border-slate-300 font-semibold text-slate-700"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tarjetas de Resumen Mensual por Vigilante -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="summaryCards"></div>
+    </section>
+
+    <!-- TAB 2: CAMBIOS DE SERVICIO -->
+    <section id="tab-cambios" class="hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800">Cambios de Servicio y Permutas</h2>
+          <p class="text-xs text-slate-500">Solicita permutas con compañeros. Al aprobarse, el cuadrante y las horas se actualizan solos.</p>
+        </div>
+        <button onclick="openNewSwapModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow">
+          <i class="fa-solid fa-plus"></i> Nuevo Cambio
+        </button>
+      </div>
+
+      <div id="swapsList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 3: CHAT OPERATIVO -->
+    <section id="tab-chat" class="hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-[calc(100vh-155px)]">
+        <!-- Consigna fijada -->
+        <div class="bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-start justify-between gap-2">
+          <div class="flex items-start gap-2 text-xs text-amber-900">
+            <i class="fa-solid fa-thumbtack text-amber-600 mt-0.5"></i>
+            <div>
+              <span class="font-bold">Consigna de Servicio:</span>
+              <span id="pinnedNoticeText">Verificar cierre de puertas exteriores a las 23:00h y registro de novedades en parte diario.</span>
+            </div>
+          </div>
+          <button onclick="editPinnedNotice()" class="text-amber-700 hover:text-amber-900 text-xs underline shrink-0">Editar</button>
+        </div>
+
+        <!-- Mensajes -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50"></div>
+
+        <!-- Input Chat -->
+        <form onsubmit="sendChatMessage(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+          <input type="text" id="chatInput" placeholder="Escribe un mensaje o novedad del servicio..." class="flex-1 bg-slate-100 border border-slate-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-blue-500 focus:bg-white" required />
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white w-10 h-10 rounded-full flex items-center justify-center shadow shrink-0">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 4: VIGILANTES Y CONFIGURACIÓN NUBE -->
+    <section id="tab-equipo" class="hidden space-y-4">
+      <!-- Gestión de Vigilantes -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800">Plantilla de Vigilantes (Servicio 10212)</h2>
+            <p class="text-xs text-slate-500">Edita nombres, TIP, roles o añade/elimina vigilantes del cuadrante.</p>
+          </div>
+          <button onclick="openGuardModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-user-plus"></i> Añadir Vigilante
+          </button>
+        </div>
+
+        <div class="divide-y divide-slate-200" id="guardsAdminList"></div>
+      </div>
+
+      <!-- Configuración Sincronización Real (Firebase + OneDrive) -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center gap-2 text-slate-800 font-bold text-base">
+          <i class="fa-solid fa-cloud-arrow-up text-blue-600"></i>
+          <h3>Sincronización en Tiempo Real (Todos los Dispositivos) y OneDrive</h3>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Actualmente la app funciona con almacenamiento local instantáneo y lectura directa de tu Excel de OneDrive. Para que los mensajes de chat, cambios de turno y ediciones se sincronicen automáticamente entre los móviles de los 5 vigilantes en tiempo real, pega aquí la URL de tu base de datos gratuita de <strong>Firebase Realtime Database</strong>:
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="url" id="firebaseUrlInput" placeholder="https://tu-proyecto-default-rtdb.europe-west1.firebasedatabase.app" class="flex-1 text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500" />
+          <button onclick="saveCloudConfig()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">
+            Conectar Nube
+          </button>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs text-slate-600 space-y-1">
+          <p class="font-semibold text-slate-800"><i class="fa-brands fa-microsoft text-blue-600 mr-1"></i> Enlace directo a archivo en OneDrive (Opcional):</p>
+          <p>Puedes guardar aquí el enlace compartido de tu archivo <code>Cuadrante_Unificado_2027_Segurex.xlsx</code> en OneDrive para abrirlo o descargarlo con un toque:</p>
+          <div class="flex gap-2 mt-1.5">
+            <input type="url" id="onedriveLinkInput" placeholder="https://1drv.ms/x/s!..." class="flex-1 text-xs border border-slate-300 rounded-lg px-3 py-1.5" />
+            <button onclick="saveOneDriveLink()" class="bg-blue-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Guardar</button>
+            <a id="openOneDriveBtn" href="#" target="_blank" class="hidden bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-lg">
+    <div class="max-w-7xl mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchTab('cuadrante')" id="nav-cuadrante" class="flex flex-col items-center justify-center gap-1 text-blue-600 font-semibold text-xs">
+        <i class="fa-solid fa-calendar-days text-lg"></i>
+        <span>Cuadrante</span>
+      </button>
+      <button onclick="switchTab('cambios')" id="nav-cambios" class="relative flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-800 text-xs">
+        <i class="fa-solid fa-arrows-rotate text-lg"></i>
+        <span>Cambios</span>
+        <span id="pendingSwapsBadge" class="hidden absolute top-2 right-1/4 bg-red-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('chat')" id="nav-chat" class="flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-800 text-xs">
+        <i class="fa-solid fa-comments text-lg"></i>
+        <span>Chat Equipo</span>
+      </button>
+      <button onclick="switchTab('equipo')" id="nav-equipo" class="flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-800 text-xs">
+        <i class="fa-solid fa-users-gear text-lg"></i>
+        <span>Vigilantes</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: EDITAR TURNO / SOLICITAR CAMBIO DESDE CELDA -->
+  <div id="cellModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-slate-800" id="cellModalTitle">Gestionar Turno</h3>
+        <button onclick="closeModal('cellModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="cellModalInfo" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border"></div>
+      
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-700">1. Cambiar turno directamente (Edición rápida):</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="applyDirectShift('07:00-15:00')" class="py-2 rounded-lg text-xs font-bold shift-M">Mañana (07-15)</button>
+          <button onclick="applyDirectShift('15:00-23:00')" class="py-2 rounded-lg text-xs font-bold shift-T">Tarde (15-23)</button>
+          <button onclick="applyDirectShift('23:00-07:00')" class="py-2 rounded-lg text-xs font-bold shift-N">Noche (23-07)</button>
+          <button onclick="applyDirectShift('LIBRE')" class="py-2 rounded-lg text-xs font-bold shift-L">LIBRE</button>
+          <button onclick="applyDirectShift('VAC')" class="py-2 rounded-lg text-xs font-bold shift-V">VACACIONES</button>
+        </div>
+      </div>
+
+      <div class="border-t pt-3 space-y-2">
+        <label class="block text-xs font-bold text-slate-700">2. O solicitar permuta de este turno a un compañero:</label>
+        <select id="cellSwapTargetGuard" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs"></select>
+        <input type="text" id="cellSwapNote" placeholder="Motivo o propuesta (ej. te lo devuelvo el viernes)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+        <button onclick="submitCellSwapRequest()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg text-xs shadow">
+          Enviar Solicitud de Cambio
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO CAMBIO DE SERVICIO -->
+  <div id="newSwapModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-slate-800">Solicitar Cambio de Servicio</h3>
+        <button onclick="closeModal('newSwapModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Mes</label>
+          <select id="swapMonth" onchange="updateSwapDays()" class="w-full border rounded-lg px-3 py-2"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Día del mes</label>
+            <select id="swapDay" class="w-full border rounded-lg px-3 py-2"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Compañero</label>
+            <select id="swapTargetGuard" class="w-full border rounded-lg px-3 py-2"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Comentario / Acuerdo</label>
+          <input type="text" id="swapNoteInput" placeholder="Ej. Cambio turno de mañana por libre..." class="w-full border rounded-lg px-3 py-2" />
+        </div>
+        <button onclick="createSwapFromModal()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg shadow">
+          Publicar Solicitud de Cambio
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AÑADIR / EDITAR VIGILANTE -->
+  <div id="guardModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-slate-800" id="guardModalTitle">Editar Vigilante</h3>
+        <button onclick="closeModal('guardModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input type="hidden" id="editGuardOriginalId" />
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nombre y Apellidos</label>
+          <input type="text" id="guardNameInput" placeholder="Ej. Víctor Manuel Vadillo" class="w-full border rounded-lg px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Número TIP / ID</label>
+            <input type="text" id="guardTipInput" placeholder="Ej. 1144" class="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Rol</label>
+            <select id="guardRoleInput" class="w-full border rounded-lg px-3 py-2">
+              <option value="Vigilante">Vigilante</option>
+              <option value="Coordinador">Coordinador / Jefe Equipo</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Color Identificador</label>
+          <input type="color" id="guardColorInput" value="#2563eb" class="w-full h-9 border rounded-lg p-1" />
+        </div>
+        <button onclick="saveGuard()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg shadow">
+          Guardar Vigilante
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // DATOS INICIALES EXTRAÍDOS DE TU EXCEL DE ONEDRIVE (2027)
+    const INITIAL_DATA = {"guards": [{"id": "1144", "name": "Víctor Manuel Vadillo", "full": "Víctor Manuel Vadillo (1144)", "color": "#2563eb", "role": "Coordinador"}, {"id": "1800", "name": "Israel Morato", "full": "Israel Morato (1800)", "color": "#059669", "role": "Vigilante"}, {"id": "1785", "name": "Jesús Abel Sánchez", "full": "Jesús Abel Sánchez (1785)", "color": "#d97706", "role": "Vigilante"}, {"id": "1787", "name": "Francisco Javier Sánchez", "full": "Francisco Javier Sánchez (1787)", "color": "#7c3aed", "role": "Vigilante"}, {"id": "1993", "name": "Carlos Delgado", "full": "Carlos Delgado (1993)", "color": "#db2777", "role": "Vigilante"}], "schedule": {"Enero": {"days": [{"d": 1, "w": "V"}, {"d": 2, "w": "S"}, {"d": 3, "w": "D"}, {"d": 4, "w": "L"}, {"d": 5, "w": "M"}, {"d": 6, "w": "Mi"}, {"d": 7, "w": "J"}, {"d": 8, "w": "V"}, {"d": 9, "w": "S"}, {"d": 10, "w": "D"}, {"d": 11, "w": "L"}, {"d": 12, "w": "M"}, {"d": 13, "w": "Mi"}, {"d": 14, "w": "J"}, {"d": 15, "w": "V"}, {"d": 16, "w": "S"}, {"d": 17, "w": "D"}, {"d": 18, "w": "L"}, {"d": 19, "w": "M"}, {"d": 20, "w": "Mi"}, {"d": 21, "w": "J"}, {"d": 22, "w": "V"}, {"d": 23, "w": "S"}, {"d": 24, "w": "D"}, {"d": 25, "w": "L"}, {"d": 26, "w": "M"}, {"d": 27, "w": "Mi"}, {"d": 28, "w": "J"}, {"d": 29, "w": "V"}, {"d": 30, "w": "S"}, {"d": 31, "w": "D"}], "shifts": {"1144": {"1": "23:00-07:00", "2": "23:00-07:00", "3": "23:00-07:00", "4": "LIBRE", "5": "LIBRE", "6": "23:00-07:00", "7": "23:00-07:00", "8": "LIBRE", "9": "LIBRE", "10": "LIBRE", "11": "07:00-15:00", "12": "07:00-15:00", "13": "07:00-15:00", "14": "LIBRE", "15": "15:00-23:00", "16": "23:00-07:00", "17": "23:00-07:00", "18": "LIBRE", "19": "LIBRE", "20": "07:00-15:00", "21": "07:00-15:00", "22": "15:00-23:00", "23": "15:00-23:00", "24": "15:00-23:00", "25": "LIBRE", "26": "23:00-07:00", "27": "23:00-07:00", "28": "LIBRE", "29": "LIBRE", "30": "LIBRE", "31": "LIBRE"}, "1800": {"1": "LIBRE", "2": "LIBRE", "3": "LIBRE", "4": "23:00-07:00", "5": "23:00-07:00", "6": "LIBRE", "7": "LIBRE", "8": "07:00-15:00", "9": "07:00-15:00", "10": "07:00-15:00", "11": "15:00-23:00", "12": "23:00-07:00", "13": "23:00-07:00", "14": "LIBRE", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "07:00-15:00", "19": "07:00-15:00", "20": "15:00-23:00", "21": "LIBRE", "22": "23:00-07:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "23:00-07:00", "26": "LIBRE", "27": "LIBRE", "28": "07:00-15:00", "29": "07:00-15:00", "30": "15:00-23:00", "31": "15:00-23:00"}, "1785": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "07:00-15:00", "4": "15:00-23:00", "5": "15:00-23:00", "6": "LIBRE", "7": "LIBRE", "8": "LIBRE", "9": "LIBRE", "10": "LIBRE", "11": "LIBRE", "12": "LIBRE", "13": "LIBRE", "14": "15:00-23:00", "15": "23:00-07:00", "16": "LIBRE", "17": "LIBRE", "18": "LIBRE", "19": "LIBRE", "20": "23:00-07:00", "21": "23:00-07:00", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "15:00-23:00", "26": "LIBRE", "27": "LIBRE", "28": "LIBRE", "29": "LIBRE", "30": "07:00-15:00", "31": "07:00-15:00"}, "1787": {"1": "15:00-23:00", "2": "15:00-23:00", "3": "15:00-23:00", "4": "LIBRE", "5": "LIBRE", "6": "07:00-15:00", "7": "07:00-15:00", "8": "15:00-23:00", "9": "15:00-23:00", "10": "15:00-23:00", "11": "23:00-07:00", "12": "LIBRE", "13": "15:00-23:00", "14": "23:00-07:00", "15": "LIBRE", "16": "07:00-15:00", "17": "07:00-15:00", "18": "15:00-23:00", "19": "15:00-23:00", "20": "LIBRE", "21": "15:00-23:00", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "07:00-15:00", "27": "07:00-15:00", "28": "15:00-23:00", "29": "15:00-23:00", "30": "23:00-07:00", "31": "23:00-07:00"}, "1993": {"1": "LIBRE", "2": "LIBRE", "3": "LIBRE", "4": "07:00-15:00", "5": "07:00-15:00", "6": "15:00-23:00", "7": "15:00-23:00", "8": "23:00-07:00", "9": "23:00-07:00", "10": "23:00-07:00", "11": "LIBRE", "12": "15:00-23:00", "13": "LIBRE", "14": "07:00-15:00", "15": "07:00-15:00", "16": "15:00-23:00", "17": "15:00-23:00", "18": "23:00-07:00", "19": "23:00-07:00", "20": "LIBRE", "21": "LIBRE", "22": "07:00-15:00", "23": "07:00-15:00", "24": "07:00-15:00", "25": "07:00-15:00", "26": "15:00-23:00", "27": "15:00-23:00", "28": "23:00-07:00", "29": "23:00-07:00", "30": "LIBRE", "31": "LIBRE"}}}, "Febrero": {"days": [{"d": 1, "w": "L"}, {"d": 2, "w": "M"}, {"d": 3, "w": "Mi"}, {"d": 4, "w": "J"}, {"d": 5, "w": "V"}, {"d": 6, "w": "S"}, {"d": 7, "w": "D"}, {"d": 8, "w": "L"}, {"d": 9, "w": "M"}, {"d": 10, "w": "Mi"}, {"d": 11, "w": "J"}, {"d": 12, "w": "V"}, {"d": 13, "w": "S"}, {"d": 14, "w": "D"}, {"d": 15, "w": "L"}, {"d": 16, "w": "M"}, {"d": 17, "w": "Mi"}, {"d": 18, "w": "J"}, {"d": 19, "w": "V"}, {"d": 20, "w": "S"}, {"d": 21, "w": "D"}, {"d": 22, "w": "L"}, {"d": 23, "w": "M"}, {"d": 24, "w": "Mi"}, {"d": 25, "w": "J"}, {"d": 26, "w": "V"}, {"d": 27, "w": "S"}, {"d": 28, "w": "D"}], "shifts": {"1144": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "15:00-23:00", "4": "15:00-23:00", "5": "23:00-07:00", "6": "23:00-07:00", "7": "23:00-07:00", "8": "LIBRE", "9": "07:00-15:00", "10": "07:00-15:00", "11": "15:00-23:00", "12": "15:00-23:00", "13": "LIBRE", "14": "LIBRE", "15": "LIBRE", "16": "LIBRE", "17": "07:00-15:00", "18": "07:00-15:00", "19": "LIBRE", "20": "07:00-15:00", "21": "15:00-23:00", "22": "23:00-07:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "LIBRE"}, "1800": {"1": "23:00-07:00", "2": "23:00-07:00", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "LIBRE", "7": "LIBRE", "8": "07:00-15:00", "9": "15:00-23:00", "10": "15:00-23:00", "11": "23:00-07:00", "12": "23:00-07:00", "13": "LIBRE", "14": "LIBRE", "15": "07:00-15:00", "16": "07:00-15:00", "17": "15:00-23:00", "18": "15:00-23:00", "19": "23:00-07:00", "20": "23:00-07:00", "21": "LIBRE", "22": "15:00-23:00", "23": "LIBRE", "24": "LIBRE", "25": "07:00-15:00", "26": "07:00-15:00", "27": "15:00-23:00", "28": "15:00-23:00"}, "1785": {"1": "LIBRE", "2": "15:00-23:00", "3": "23:00-07:00", "4": "23:00-07:00", "5": "LIBRE", "6": "LIBRE", "7": "LIBRE", "8": "VAC", "9": "VAC", "10": "VAC", "11": "VAC", "12": "VAC", "13": "23:00-07:00", "14": "23:00-07:00", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "LIBRE", "19": "15:00-23:00", "20": "15:00-23:00", "21": "23:00-07:00", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "LIBRE", "27": "07:00-15:00", "28": "07:00-15:00"}, "1787": {"1": "LIBRE", "2": "LIBRE", "3": "LIBRE", "4": "LIBRE", "5": "07:00-15:00", "6": "07:00-15:00", "7": "07:00-15:00", "8": "15:00-23:00", "9": "23:00-07:00", "10": "23:00-07:00", "11": "LIBRE", "12": "LIBRE", "13": "07:00-15:00", "14": "07:00-15:00", "15": "15:00-23:00", "16": "15:00-23:00", "17": "23:00-07:00", "18": "23:00-07:00", "19": "LIBRE", "20": "LIBRE", "21": "LIBRE", "22": "LIBRE", "23": "07:00-15:00", "24": "07:00-15:00", "25": "23:00-07:00", "26": "23:00-07:00", "27": "23:00-07:00", "28": "23:00-07:00"}, "1993": {"1": "15:00-23:00", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "15:00-23:00", "8": "23:00-07:00", "9": "LIBRE", "10": "LIBRE", "11": "07:00-15:00", "12": "07:00-15:00", "13": "15:00-23:00", "14": "15:00-23:00", "15": "23:00-07:00", "16": "23:00-07:00", "17": "LIBRE", "18": "LIBRE", "19": "07:00-15:00", "20": "LIBRE", "21": "07:00-15:00", "22": "07:00-15:00", "23": "15:00-23:00", "24": "15:00-23:00", "25": "15:00-23:00", "26": "15:00-23:00", "27": "LIBRE", "28": "LIBRE"}}}, "Marzo": {"days": [{"d": 1, "w": "L"}, {"d": 2, "w": "M"}, {"d": 3, "w": "Mi"}, {"d": 4, "w": "J"}, {"d": 5, "w": "V"}, {"d": 6, "w": "S"}, {"d": 7, "w": "D"}, {"d": 8, "w": "L"}, {"d": 9, "w": "M"}, {"d": 10, "w": "Mi"}, {"d": 11, "w": "J"}, {"d": 12, "w": "V"}, {"d": 13, "w": "S"}, {"d": 14, "w": "D"}, {"d": 15, "w": "L"}, {"d": 16, "w": "M"}, {"d": 17, "w": "Mi"}, {"d": 18, "w": "J"}, {"d": 19, "w": "V"}, {"d": 20, "w": "S"}, {"d": 21, "w": "D"}, {"d": 22, "w": "L"}, {"d": 23, "w": "M"}, {"d": 24, "w": "Mi"}, {"d": 25, "w": "J"}, {"d": 26, "w": "V"}, {"d": 27, "w": "S"}, {"d": 28, "w": "D"}, {"d": 29, "w": "L"}, {"d": 30, "w": "M"}, {"d": 31, "w": "Mi"}], "shifts": {"1144": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "15:00-23:00", "4": "15:00-23:00", "5": "23:00-07:00", "6": "23:00-07:00", "7": "LIBRE", "8": "LIBRE", "9": "07:00-15:00", "10": "07:00-15:00", "11": "LIBRE", "12": "07:00-15:00", "13": "15:00-23:00", "14": "15:00-23:00", "15": "23:00-07:00", "16": "23:00-07:00", "17": "LIBRE", "18": "LIBRE", "19": "15:00-23:00", "20": "LIBRE", "21": "07:00-15:00", "22": "07:00-15:00", "23": "15:00-23:00", "24": "15:00-23:00", "25": "15:00-23:00", "26": "15:00-23:00", "27": "LIBRE", "28": "LIBRE", "29": "07:00-15:00", "30": "07:00-15:00", "31": "LIBRE"}, "1800": {"1": "23:00-07:00", "2": "23:00-07:00", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "LIBRE", "7": "LIBRE", "8": "07:00-15:00", "9": "15:00-23:00", "10": "15:00-23:00", "11": "23:00-07:00", "12": "23:00-07:00", "13": "23:00-07:00", "14": "23:00-07:00", "15": "LIBRE", "16": "LIBRE", "17": "07:00-15:00", "18": "07:00-15:00", "19": "LIBRE", "20": "15:00-23:00", "21": "23:00-07:00", "22": "23:00-07:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "LIBRE", "26": "LIBRE", "27": "07:00-15:00", "28": "07:00-15:00", "29": "15:00-23:00", "30": "15:00-23:00", "31": "23:00-07:00"}, "1785": {"1": "15:00-23:00", "2": "15:00-23:00", "3": "23:00-07:00", "4": "23:00-07:00", "5": "LIBRE", "6": "LIBRE", "7": "07:00-15:00", "8": "LIBRE", "9": "LIBRE", "10": "LIBRE", "11": "15:00-23:00", "12": "15:00-23:00", "13": "LIBRE", "14": "LIBRE", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "LIBRE", "19": "07:00-15:00", "20": "07:00-15:00", "21": "15:00-23:00", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "LIBRE", "29": "LIBRE", "30": "LIBRE", "31": "15:00-23:00"}, "1787": {"1": "LIBRE", "2": "LIBRE", "3": "LIBRE", "4": "LIBRE", "5": "07:00-15:00", "6": "07:00-15:00", "7": "15:00-23:00", "8": "15:00-23:00", "9": "23:00-07:00", "10": "23:00-07:00", "11": "LIBRE", "12": "LIBRE", "13": "LIBRE", "14": "LIBRE", "15": "07:00-15:00", "16": "07:00-15:00", "17": "15:00-23:00", "18": "15:00-23:00", "19": "23:00-07:00", "20": "23:00-07:00", "21": "LIBRE", "22": "15:00-23:00", "23": "LIBRE", "24": "LIBRE", "25": "07:00-15:00", "26": "07:00-15:00", "27": "15:00-23:00", "28": "15:00-23:00", "29": "23:00-07:00", "30": "23:00-07:00", "31": "LIBRE"}, "1993": {"1": "LIBRE", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "23:00-07:00", "8": "23:00-07:00", "9": "LIBRE", "10": "LIBRE", "11": "07:00-15:00", "12": "LIBRE", "13": "07:00-15:00", "14": "07:00-15:00", "15": "15:00-23:00", "16": "15:00-23:00", "17": "23:00-07:00", "18": "23:00-07:00", "19": "LIBRE", "20": "LIBRE", "21": "LIBRE", "22": "LIBRE", "23": "07:00-15:00", "24": "07:00-15:00", "25": "23:00-07:00", "26": "23:00-07:00", "27": "23:00-07:00", "28": "23:00-07:00", "29": "LIBRE", "30": "LIBRE", "31": "07:00-15:00"}}}, "Abril": {"days": [{"d": 1, "w": "J"}, {"d": 2, "w": "V"}, {"d": 3, "w": "S"}, {"d": 4, "w": "D"}, {"d": 5, "w": "L"}, {"d": 6, "w": "M"}, {"d": 7, "w": "Mi"}, {"d": 8, "w": "J"}, {"d": 9, "w": "V"}, {"d": 10, "w": "S"}, {"d": 11, "w": "D"}, {"d": 12, "w": "L"}, {"d": 13, "w": "M"}, {"d": 14, "w": "Mi"}, {"d": 15, "w": "J"}, {"d": 16, "w": "V"}, {"d": 17, "w": "S"}, {"d": 18, "w": "D"}, {"d": 19, "w": "L"}, {"d": 20, "w": "M"}, {"d": 21, "w": "Mi"}, {"d": 22, "w": "J"}, {"d": 23, "w": "V"}, {"d": 24, "w": "S"}, {"d": 25, "w": "D"}, {"d": 26, "w": "L"}, {"d": 27, "w": "M"}, {"d": 28, "w": "Mi"}, {"d": 29, "w": "J"}, {"d": 30, "w": "V"}], "shifts": {"1144": {"1": "07:00-15:00", "2": "15:00-23:00", "3": "23:00-07:00", "4": "23:00-07:00", "5": "23:00-07:00", "6": "LIBRE", "7": "LIBRE", "8": "07:00-15:00", "9": "07:00-15:00", "10": "07:00-15:00", "11": "07:00-15:00", "12": "LIBRE", "13": "23:00-07:00", "14": "LIBRE", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "LIBRE", "19": "07:00-15:00", "20": "07:00-15:00", "21": "LIBRE", "22": "15:00-23:00", "23": "15:00-23:00", "24": "23:00-07:00", "25": "23:00-07:00", "26": "LIBRE", "27": "LIBRE", "28": "LIBRE", "29": "LIBRE", "30": "07:00-15:00"}, "1800": {"1": "23:00-07:00", "2": "LIBRE", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "07:00-15:00", "7": "07:00-15:00", "8": "23:00-07:00", "9": "23:00-07:00", "10": "23:00-07:00", "11": "23:00-07:00", "12": "LIBRE", "13": "15:00-23:00", "14": "23:00-07:00", "15": "23:00-07:00", "16": "LIBRE", "17": "07:00-15:00", "18": "07:00-15:00", "19": "15:00-23:00", "20": "23:00-07:00", "21": "23:00-07:00", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "07:00-15:00", "27": "07:00-15:00", "28": "15:00-23:00", "29": "15:00-23:00", "30": "23:00-07:00"}, "1785": {"1": "15:00-23:00", "2": "23:00-07:00", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "LIBRE", "7": "LIBRE", "8": "LIBRE", "9": "15:00-23:00", "10": "15:00-23:00", "11": "15:00-23:00", "12": "23:00-07:00", "13": "LIBRE", "14": "LIBRE", "15": "07:00-15:00", "16": "07:00-15:00", "17": "LIBRE", "18": "LIBRE", "19": "LIBRE", "20": "15:00-23:00", "21": "15:00-23:00", "22": "23:00-07:00", "23": "23:00-07:00", "24": "LIBRE", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "07:00-15:00", "29": "07:00-15:00", "30": "15:00-23:00"}, "1787": {"1": "LIBRE", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "07:00-15:00", "6": "15:00-23:00", "7": "15:00-23:00", "8": "15:00-23:00", "9": "LIBRE", "10": "LIBRE", "11": "LIBRE", "12": "15:00-23:00", "13": "LIBRE", "14": "07:00-15:00", "15": "15:00-23:00", "16": "15:00-23:00", "17": "15:00-23:00", "18": "15:00-23:00", "19": "15:00-23:00", "20": "LIBRE", "21": "LIBRE", "22": "07:00-15:00", "23": "LIBRE", "24": "07:00-15:00", "25": "07:00-15:00", "26": "15:00-23:00", "27": "15:00-23:00", "28": "23:00-07:00", "29": "23:00-07:00", "30": "LIBRE"}, "1993": {"1": "LIBRE", "2": "07:00-15:00", "3": "15:00-23:00", "4": "15:00-23:00", "5": "15:00-23:00", "6": "23:00-07:00", "7": "23:00-07:00", "8": "LIBRE", "9": "LIBRE", "10": "LIBRE", "11": "LIBRE", "12": "07:00-15:00", "13": "07:00-15:00", "14": "15:00-23:00", "15": "LIBRE", "16": "23:00-07:00", "17": "23:00-07:00", "18": "23:00-07:00", "19": "LIBRE", "20": "LIBRE", "21": "07:00-15:00", "22": "LIBRE", "23": "07:00-15:00", "24": "15:00-23:00", "25": "15:00-23:00", "26": "23:00-07:00", "27": "23:00-07:00", "28": "LIBRE", "29": "LIBRE", "30": "LIBRE"}}}, "Mayo": {"days": [{"d": 1, "w": "S"}, {"d": 2, "w": "D"}, {"d": 3, "w": "L"}, {"d": 4, "w": "M"}, {"d": 5, "w": "Mi"}, {"d": 6, "w": "J"}, {"d": 7, "w": "V"}, {"d": 8, "w": "S"}, {"d": 9, "w": "D"}, {"d": 10, "w": "L"}, {"d": 11, "w": "M"}, {"d": 12, "w": "Mi"}, {"d": 13, "w": "J"}, {"d": 14, "w": "V"}, {"d": 15, "w": "S"}, {"d": 16, "w": "D"}, {"d": 17, "w": "L"}, {"d": 18, "w": "M"}, {"d": 19, "w": "Mi"}, {"d": 20, "w": "J"}, {"d": 21, "w": "V"}, {"d": 22, "w": "S"}, {"d": 23, "w": "D"}, {"d": 24, "w": "L"}, {"d": 25, "w": "M"}, {"d": 26, "w": "Mi"}, {"d": 27, "w": "J"}, {"d": 28, "w": "V"}, {"d": 29, "w": "S"}, {"d": 30, "w": "D"}, {"d": 31, "w": "L"}], "shifts": {"1144": {"1": "07:00-15:00", "2": "15:00-23:00", "3": "15:00-23:00", "4": "23:00-07:00", "5": "23:00-07:00", "6": "LIBRE", "7": "LIBRE", "8": "LIBRE", "9": "LIBRE", "10": "07:00-15:00", "11": "07:00-15:00", "12": "07:00-15:00", "13": "07:00-15:00", "14": "23:00-07:00", "15": "23:00-07:00", "16": "LIBRE", "17": "LIBRE", "18": "07:00-15:00", "19": "LIBRE", "20": "07:00-15:00", "21": "07:00-15:00", "22": "15:00-23:00", "23": "15:00-23:00", "24": "23:00-07:00", "25": "23:00-07:00", "26": "LIBRE", "27": "LIBRE", "28": "07:00-15:00", "29": "07:00-15:00", "30": "15:00-23:00", "31": "15:00-23:00"}, "1800": {"1": "23:00-07:00", "2": "LIBRE", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "07:00-15:00", "7": "07:00-15:00", "8": "15:00-23:00", "9": "15:00-23:00", "10": "23:00-07:00", "11": "23:00-07:00", "12": "LIBRE", "13": "LIBRE", "14": "LIBRE", "15": "LIBRE", "16": "07:00-15:00", "17": "07:00-15:00", "18": "15:00-23:00", "19": "15:00-23:00", "20": "15:00-23:00", "21": "15:00-23:00", "22": "LIBRE", "23": "LIBRE", "24": "07:00-15:00", "25": "07:00-15:00", "26": "15:00-23:00", "27": "15:00-23:00", "28": "23:00-07:00", "29": "23:00-07:00", "30": "LIBRE", "31": "LIBRE"}, "1785": {"1": "15:00-23:00", "2": "23:00-07:00", "3": "23:00-07:00", "4": "LIBRE", "5": "LIBRE", "6": "LIBRE", "7": "LIBRE", "8": "LIBRE", "9": "LIBRE", "10": "LIBRE", "11": "LIBRE", "12": "LIBRE", "13": "LIBRE", "14": "VAC", "15": "VAC", "16": "VAC", "17": "VAC", "18": "VAC", "19": "07:00-15:00", "20": "23:00-07:00", "21": "23:00-07:00", "22": "23:00-07:00", "23": "23:00-07:00", "24": "LIBRE", "25": "LIBRE", "26": "07:00-15:00", "27": "07:00-15:00", "28": "15:00-23:00", "29": "15:00-23:00", "30": "23:00-07:00", "31": "23:00-07:00"}, "1787": {"1": "LIBRE", "2": "LIBRE", "3": "LIBRE", "4": "07:00-15:00", "5": "07:00-15:00", "6": "23:00-07:00", "7": "23:00-07:00", "8": "23:00-07:00", "9": "23:00-07:00", "10": "LIBRE", "11": "LIBRE", "12": "LIBRE", "13": "LIBRE", "14": "07:00-15:00", "15": "07:00-15:00", "16": "15:00-23:00", "17": "15:00-23:00", "18": "23:00-07:00", "19": "23:00-07:00", "20": "LIBRE", "21": "LIBRE", "22": "07:00-15:00", "23": "07:00-15:00", "24": "15:00-23:00", "25": "15:00-23:00", "26": "VAC", "27": "VAC", "28": "VAC", "29": "VAC", "30": "VAC", "31": "VAC"}, "1993": {"1": "LIBRE", "2": "07:00-15:00", "3": "07:00-15:00", "4": "15:00-23:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "15:00-23:00", "8": "LIBRE", "9": "LIBRE", "10": "15:00-23:00", "11": "15:00-23:00", "12": "15:00-23:00", "13": "15:00-23:00", "14": "15:00-23:00", "15": "VAC", "16": "VAC", "17": "VAC", "18": "VAC", "19": "VAC", "20": "VAC", "21": "VAC", "22": "VAC", "23": "VAC", "24": "VAC", "25": "VAC", "26": "VAC", "27": "VAC", "28": "VAC", "29": "VAC", "30": "07:00-15:00", "31": "07:00-15:00"}}}, "Junio": {"days": [{"d": 1, "w": "M"}, {"d": 2, "w": "Mi"}, {"d": 3, "w": "J"}, {"d": 4, "w": "V"}, {"d": 5, "w": "S"}, {"d": 6, "w": "D"}, {"d": 7, "w": "L"}, {"d": 8, "w": "M"}, {"d": 9, "w": "Mi"}, {"d": 10, "w": "J"}, {"d": 11, "w": "V"}, {"d": 12, "w": "S"}, {"d": 13, "w": "D"}, {"d": 14, "w": "L"}, {"d": 15, "w": "M"}, {"d": 16, "w": "Mi"}, {"d": 17, "w": "J"}, {"d": 18, "w": "V"}, {"d": 19, "w": "S"}, {"d": 20, "w": "D"}, {"d": 21, "w": "L"}, {"d": 22, "w": "M"}, {"d": 23, "w": "Mi"}, {"d": 24, "w": "J"}, {"d": 25, "w": "V"}, {"d": 26, "w": "S"}, {"d": 27, "w": "D"}, {"d": 28, "w": "L"}, {"d": 29, "w": "M"}, {"d": 30, "w": "Mi"}], "shifts": {"1144": {"1": "VAC", "2": "VAC", "3": "VAC", "4": "VAC", "5": "VAC", "6": "VAC", "7": "VAC", "8": "VAC", "9": "VAC", "10": "VAC", "11": "VAC", "12": "VAC", "13": "VAC", "14": "VAC", "15": "VAC", "16": "VAC", "17": "VAC", "18": "VAC", "19": "VAC", "20": "VAC", "21": "VAC", "22": "LIBRE", "23": "07:00-15:00", "24": "07:00-15:00", "25": "15:00-23:00", "26": "15:00-23:00", "27": "15:00-23:00", "28": "23:00-07:00", "29": "LIBRE", "30": "LIBRE"}, "1800": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "15:00-23:00", "4": "15:00-23:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "LIBRE", "8": "15:00-23:00", "9": "23:00-07:00", "10": "LIBRE", "11": "07:00-15:00", "12": "07:00-15:00", "13": "15:00-23:00", "14": "15:00-23:00", "15": "23:00-07:00", "16": "23:00-07:00", "17": "LIBRE", "18": "LIBRE", "19": "07:00-15:00", "20": "07:00-15:00", "21": "15:00-23:00", "22": "15:00-23:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "LIBRE", "29": "07:00-15:00", "30": "07:00-15:00"}, "1785": {"1": "LIBRE", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "23:00-07:00", "6": "23:00-07:00", "7": "23:00-07:00", "8": "23:00-07:00", "9": "LIBRE", "10": "LIBRE", "11": "LIBRE", "12": "LIBRE", "13": "07:00-15:00", "14": "07:00-15:00", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "LIBRE", "19": "LIBRE", "20": "LIBRE", "21": "07:00-15:00", "22": "07:00-15:00", "23": "15:00-23:00", "24": "15:00-23:00", "25": "23:00-07:00", "26": "23:00-07:00", "27": "23:00-07:00", "28": "LIBRE", "29": "LIBRE", "30": "LIBRE"}, "1787": {"1": "VAC", "2": "VAC", "3": "VAC", "4": "VAC", "5": "VAC", "6": "07:00-15:00", "7": "15:00-23:00", "8": "LIBRE", "9": "07:00-15:00", "10": "07:00-15:00", "11": "15:00-23:00", "12": "15:00-23:00", "13": "23:00-07:00", "14": "23:00-07:00", "15": "LIBRE", "16": "LIBRE", "17": "07:00-15:00", "18": "07:00-15:00", "19": "15:00-23:00", "20": "15:00-23:00", "21": "23:00-07:00", "22": "23:00-07:00", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "07:00-15:00", "29": "15:00-23:00", "30": "15:00-23:00"}, "1993": {"1": "15:00-23:00", "2": "15:00-23:00", "3": "23:00-07:00", "4": "23:00-07:00", "5": "LIBRE", "6": "LIBRE", "7": "07:00-15:00", "8": "07:00-15:00", "9": "15:00-23:00", "10": "15:00-23:00", "11": "23:00-07:00", "12": "23:00-07:00", "13": "LIBRE", "14": "LIBRE", "15": "07:00-15:00", "16": "07:00-15:00", "17": "15:00-23:00", "18": "15:00-23:00", "19": "23:00-07:00", "20": "23:00-07:00", "21": "LIBRE", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "07:00-15:00", "26": "07:00-15:00", "27": "07:00-15:00", "28": "15:00-23:00", "29": "23:00-07:00", "30": "23:00-07:00"}}}, "Julio": {"days": [{"d": 1, "w": "J"}, {"d": 2, "w": "V"}, {"d": 3, "w": "S"}, {"d": 4, "w": "D"}, {"d": 5, "w": "L"}, {"d": 6, "w": "M"}, {"d": 7, "w": "Mi"}, {"d": 8, "w": "J"}, {"d": 9, "w": "V"}, {"d": 10, "w": "S"}, {"d": 11, "w": "D"}, {"d": 12, "w": "L"}, {"d": 13, "w": "M"}, {"d": 14, "w": "Mi"}, {"d": 15, "w": "J"}, {"d": 16, "w": "V"}, {"d": 17, "w": "S"}, {"d": 18, "w": "D"}, {"d": 19, "w": "L"}, {"d": 20, "w": "M"}, {"d": 21, "w": "Mi"}, {"d": 22, "w": "J"}, {"d": 23, "w": "V"}, {"d": 24, "w": "S"}, {"d": 25, "w": "D"}, {"d": 26, "w": "L"}, {"d": 27, "w": "M"}, {"d": 28, "w": "Mi"}, {"d": 29, "w": "J"}, {"d": 30, "w": "V"}, {"d": 31, "w": "S"}], "shifts": {"1144": {"1": "LIBRE", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "23:00-07:00", "8": "23:00-07:00", "9": "LIBRE", "10": "LIBRE", "11": "07:00-15:00", "12": "07:00-15:00", "13": "07:00-15:00", "14": "07:00-15:00", "15": "15:00-23:00", "16": "15:00-23:00", "17": "LIBRE", "18": "LIBRE", "19": "07:00-15:00", "20": "07:00-15:00", "21": "07:00-15:00", "22": "07:00-15:00", "23": "15:00-23:00", "24": "15:00-23:00", "25": "LIBRE", "26": "LIBRE", "27": "07:00-15:00", "28": "LIBRE", "29": "07:00-15:00", "30": "07:00-15:00", "31": "15:00-23:00"}, "1800": {"1": "23:00-07:00", "2": "23:00-07:00", "3": "23:00-07:00", "4": "23:00-07:00", "5": "LIBRE", "6": "LIBRE", "7": "07:00-15:00", "8": "07:00-15:00", "9": "07:00-15:00", "10": "LIBRE", "11": "LIBRE", "12": "LIBRE", "13": "LIBRE", "14": "LIBRE", "15": "VAC", "16": "VAC", "17": "VAC", "18": "VAC", "19": "VAC", "20": "VAC", "21": "VAC", "22": "VAC", "23": "VAC", "24": "VAC", "25": "VAC", "26": "07:00-15:00", "27": "15:00-23:00", "28": "15:00-23:00", "29": "15:00-23:00", "30": "23:00-07:00", "31": "LIBRE"}, "1785": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "15:00-23:00", "4": "15:00-23:00", "5": "23:00-07:00", "6": "23:00-07:00", "7": "LIBRE", "8": "LIBRE", "9": "LIBRE", "10": "LIBRE", "11": "LIBRE", "12": "15:00-23:00", "13": "15:00-23:00", "14": "15:00-23:00", "15": "LIBRE", "16": "LIBRE", "17": "23:00-07:00", "18": "23:00-07:00", "19": "LIBRE", "20": "LIBRE", "21": "15:00-23:00", "22": "15:00-23:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "07:00-15:00", "29": "23:00-07:00", "30": "23:00-07:00", "31": "23:00-07:00"}, "1787": {"1": "15:00-23:00", "2": "15:00-23:00", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "LIBRE", "7": "15:00-23:00", "8": "15:00-23:00", "9": "15:00-23:00", "10": "15:00-23:00", "11": "15:00-23:00", "12": "23:00-07:00", "13": "LIBRE", "14": "23:00-07:00", "15": "23:00-07:00", "16": "LIBRE", "17": "07:00-15:00", "18": "07:00-15:00", "19": "15:00-23:00", "20": "15:00-23:00", "21": "23:00-07:00", "22": "23:00-07:00", "23": "LIBRE", "24": "LIBRE", "25": "07:00-15:00", "26": "VAC", "27": "VAC", "28": "VAC", "29": "VAC", "30": "VAC", "31": "VAC"}, "1993": {"1": "LIBRE", "2": "LIBRE", "3": "LIBRE", "4": "LIBRE", "5": "07:00-15:00", "6": "07:00-15:00", "7": "LIBRE", "8": "LIBRE", "9": "23:00-07:00", "10": "23:00-07:00", "11": "23:00-07:00", "12": "LIBRE", "13": "LIBRE", "14": "LIBRE", "15": "07:00-15:00", "16": "07:00-15:00", "17": "15:00-23:00", "18": "15:00-23:00", "19": "23:00-07:00", "20": "23:00-07:00", "21": "LIBRE", "22": "LIBRE", "23": "07:00-15:00", "24": "07:00-15:00", "25": "15:00-23:00", "26": "15:00-23:00", "27": "23:00-07:00", "28": "23:00-07:00", "29": "LIBRE", "30": "LIBRE", "31": "07:00-15:00"}}}, "Agosto": {"days": [{"d": 1, "w": "D"}, {"d": 2, "w": "L"}, {"d": 3, "w": "M"}, {"d": 4, "w": "Mi"}, {"d": 5, "w": "J"}, {"d": 6, "w": "V"}, {"d": 7, "w": "S"}, {"d": 8, "w": "D"}, {"d": 9, "w": "L"}, {"d": 10, "w": "M"}, {"d": 11, "w": "Mi"}, {"d": 12, "w": "J"}, {"d": 13, "w": "V"}, {"d": 14, "w": "S"}, {"d": 15, "w": "D"}, {"d": 16, "w": "L"}, {"d": 17, "w": "M"}, {"d": 18, "w": "Mi"}, {"d": 19, "w": "J"}, {"d": 20, "w": "V"}, {"d": 21, "w": "S"}, {"d": 22, "w": "D"}, {"d": 23, "w": "L"}, {"d": 24, "w": "M"}, {"d": 25, "w": "Mi"}, {"d": 26, "w": "J"}, {"d": 27, "w": "V"}, {"d": 28, "w": "S"}, {"d": 29, "w": "D"}, {"d": 30, "w": "L"}, {"d": 31, "w": "M"}], "shifts": {"1144": {"1": "15:00-23:00", "2": "23:00-07:00", "3": "23:00-07:00", "4": "LIBRE", "5": "LIBRE", "6": "07:00-15:00", "7": "07:00-15:00", "8": "15:00-23:00", "9": "15:00-23:00", "10": "23:00-07:00", "11": "23:00-07:00", "12": "LIBRE", "13": "15:00-23:00", "14": "LIBRE", "15": "LIBRE", "16": "15:00-23:00", "17": "15:00-23:00", "18": "23:00-07:00", "19": "23:00-07:00", "20": "LIBRE", "21": "15:00-23:00", "22": "23:00-07:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "23:00-07:00", "26": "23:00-07:00", "27": "LIBRE", "28": "LIBRE", "29": "LIBRE", "30": "07:00-15:00", "31": "07:00-15:00"}, "1800": {"1": "LIBRE", "2": "07:00-15:00", "3": "07:00-15:00", "4": "LIBRE", "5": "LIBRE", "6": "23:00-07:00", "7": "23:00-07:00", "8": "23:00-07:00", "9": "23:00-07:00", "10": "LIBRE", "11": "LIBRE", "12": "07:00-15:00", "13": "07:00-15:00", "14": "07:00-15:00", "15": "07:00-15:00", "16": "23:00-07:00", "17": "23:00-07:00", "18": "LIBRE", "19": "LIBRE", "20": "LIBRE", "21": "LIBRE", "22": "LIBRE", "23": "15:00-23:00", "24": "15:00-23:00", "25": "15:00-23:00", "26": "VAC", "27": "VAC", "28": "VAC", "29": "VAC", "30": "VAC", "31": "VAC"}, "1785": {"1": "23:00-07:00", "2": "LIBRE", "3": "LIBRE", "4": "15:00-23:00", "5": "15:00-23:00", "6": "LIBRE", "7": "LIBRE", "8": "LIBRE", "9": "LIBRE", "10": "LIBRE", "11": "LIBRE", "12": "VAC", "13": "VAC", "14": "VAC", "15": "VAC", "16": "VAC", "17": "VAC", "18": "LIBRE", "19": "LIBRE", "20": "07:00-15:00", "21": "07:00-15:00", "22": "07:00-15:00", "23": "07:00-15:00", "24": "LIBRE", "25": "LIBRE", "26": "LIBRE", "27": "23:00-07:00", "28": "23:00-07:00", "29": "23:00-07:00", "30": "LIBRE", "31": "LIBRE"}, "1787": {"1": "VAC", "2": "VAC", "3": "VAC", "4": "VAC", "5": "VAC", "6": "VAC", "7": "VAC", "8": "VAC", "9": "LIBRE", "10": "07:00-15:00", "11": "07:00-15:00", "12": "23:00-07:00", "13": "23:00-07:00", "14": "23:00-07:00", "15": "23:00-07:00", "16": "LIBRE", "17": "LIBRE", "18": "07:00-15:00", "19": "07:00-15:00", "20": "15:00-23:00", "21": "LIBRE", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "07:00-15:00", "26": "07:00-15:00", "27": "07:00-15:00", "28": "07:00-15:00", "29": "07:00-15:00", "30": "15:00-23:00", "31": "15:00-23:00"}, "1993": {"1": "07:00-15:00", "2": "15:00-23:00", "3": "15:00-23:00", "4": "23:00-07:00", "5": "23:00-07:00", "6": "LIBRE", "7": "LIBRE", "8": "07:00-15:00", "9": "07:00-15:00", "10": "15:00-23:00", "11": "15:00-23:00", "12": "15:00-23:00", "13": "LIBRE", "14": "LIBRE", "15": "LIBRE", "16": "07:00-15:00", "17": "07:00-15:00", "18": "15:00-23:00", "19": "15:00-23:00", "20": "23:00-07:00", "21": "23:00-07:00", "22": "LIBRE", "23": "LIBRE", "24": "07:00-15:00", "25": "LIBRE", "26": "15:00-23:00", "27": "15:00-23:00", "28": "15:00-23:00", "29": "15:00-23:00", "30": "23:00-07:00", "31": "23:00-07:00"}}}, "Septiembre": {"days": [{"d": 1, "w": "Mi"}, {"d": 2, "w": "J"}, {"d": 3, "w": "V"}, {"d": 4, "w": "S"}, {"d": 5, "w": "D"}, {"d": 6, "w": "L"}, {"d": 7, "w": "M"}, {"d": 8, "w": "Mi"}, {"d": 9, "w": "J"}, {"d": 10, "w": "V"}, {"d": 11, "w": "S"}, {"d": 12, "w": "D"}, {"d": 13, "w": "L"}, {"d": 14, "w": "M"}, {"d": 15, "w": "Mi"}, {"d": 16, "w": "J"}, {"d": 17, "w": "V"}, {"d": 18, "w": "S"}, {"d": 19, "w": "D"}, {"d": 20, "w": "L"}, {"d": 21, "w": "M"}, {"d": 22, "w": "Mi"}, {"d": 23, "w": "J"}, {"d": 24, "w": "V"}, {"d": 25, "w": "S"}, {"d": 26, "w": "D"}, {"d": 27, "w": "L"}, {"d": 28, "w": "M"}, {"d": 29, "w": "Mi"}, {"d": 30, "w": "J"}], "shifts": {"1144": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "15:00-23:00", "4": "15:00-23:00", "5": "LIBRE", "6": "LIBRE", "7": "LIBRE", "8": "LIBRE", "9": "07:00-15:00", "10": "07:00-15:00", "11": "15:00-23:00", "12": "15:00-23:00", "13": "23:00-07:00", "14": "23:00-07:00", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "07:00-15:00", "19": "07:00-15:00", "20": "07:00-15:00", "21": "15:00-23:00", "22": "15:00-23:00", "23": "15:00-23:00", "24": "15:00-23:00", "25": "LIBRE", "26": "LIBRE", "27": "07:00-15:00", "28": "07:00-15:00", "29": "15:00-23:00", "30": "15:00-23:00"}, "1800": {"1": "VAC", "2": "VAC", "3": "VAC", "4": "VAC", "5": "VAC", "6": "VAC", "7": "VAC", "8": "VAC", "9": "VAC", "10": "VAC", "11": "VAC", "12": "VAC", "13": "VAC", "14": "VAC", "15": "07:00-15:00", "16": "07:00-15:00", "17": "23:00-07:00", "18": "LIBRE", "19": "LIBRE", "20": "15:00-23:00", "21": "LIBRE", "22": "LIBRE", "23": "07:00-15:00", "24": "07:00-15:00", "25": "15:00-23:00", "26": "15:00-23:00", "27": "23:00-07:00", "28": "23:00-07:00", "29": "LIBRE", "30": "LIBRE"}, "1785": {"1": "23:00-07:00", "2": "LIBRE", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "LIBRE", "7": "07:00-15:00", "8": "07:00-15:00", "9": "23:00-07:00", "10": "23:00-07:00", "11": "23:00-07:00", "12": "23:00-07:00", "13": "LIBRE", "14": "LIBRE", "15": "15:00-23:00", "16": "LIBRE", "17": "07:00-15:00", "18": "15:00-23:00", "19": "15:00-23:00", "20": "VAC", "21": "VAC", "22": "VAC", "23": "VAC", "24": "VAC", "25": "VAC", "26": "VAC", "27": "VAC", "28": "LIBRE", "29": "23:00-07:00", "30": "LIBRE"}, "1787": {"1": "LIBRE", "2": "23:00-07:00", "3": "LIBRE", "4": "LIBRE", "5": "07:00-15:00", "6": "07:00-15:00", "7": "15:00-23:00", "8": "15:00-23:00", "9": "15:00-23:00", "10": "LIBRE", "11": "07:00-15:00", "12": "07:00-15:00", "13": "07:00-15:00", "14": "07:00-15:00", "15": "LIBRE", "16": "15:00-23:00", "17": "15:00-23:00", "18": "LIBRE", "19": "LIBRE", "20": "LIBRE", "21": "07:00-15:00", "22": "07:00-15:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "23:00-07:00", "26": "23:00-07:00", "27": "LIBRE", "28": "LIBRE", "29": "07:00-15:00", "30": "07:00-15:00"}, "1993": {"1": "15:00-23:00", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "23:00-07:00", "8": "23:00-07:00", "9": "LIBRE", "10": "15:00-23:00", "11": "LIBRE", "12": "LIBRE", "13": "LIBRE", "14": "LIBRE", "15": "VAC", "16": "VAC", "17": "VAC", "18": "VAC", "19": "VAC", "20": "VAC", "21": "VAC", "22": "VAC", "23": "VAC", "24": "VAC", "25": "VAC", "26": "VAC", "27": "VAC", "28": "VAC", "29": "VAC", "30": "VAC"}}}, "Octubre": {"days": [{"d": 1, "w": "V"}, {"d": 2, "w": "S"}, {"d": 3, "w": "D"}, {"d": 4, "w": "L"}, {"d": 5, "w": "M"}, {"d": 6, "w": "Mi"}, {"d": 7, "w": "J"}, {"d": 8, "w": "V"}, {"d": 9, "w": "S"}, {"d": 10, "w": "D"}, {"d": 11, "w": "L"}, {"d": 12, "w": "M"}, {"d": 13, "w": "Mi"}, {"d": 14, "w": "J"}, {"d": 15, "w": "V"}, {"d": 16, "w": "S"}, {"d": 17, "w": "D"}, {"d": 18, "w": "L"}, {"d": 19, "w": "M"}, {"d": 20, "w": "Mi"}, {"d": 21, "w": "J"}, {"d": 22, "w": "V"}, {"d": 23, "w": "S"}, {"d": 24, "w": "D"}, {"d": 25, "w": "L"}, {"d": 26, "w": "M"}, {"d": 27, "w": "Mi"}, {"d": 28, "w": "J"}, {"d": 29, "w": "V"}, {"d": 30, "w": "S"}, {"d": 31, "w": "D"}], "shifts": {"1144": {"1": "VAC", "2": "VAC", "3": "VAC", "4": "VAC", "5": "VAC", "6": "VAC", "7": "VAC", "8": "VAC", "9": "VAC", "10": "VAC", "11": "23:00-07:00", "12": "23:00-07:00", "13": "LIBRE", "14": "LIBRE", "15": "07:00-15:00", "16": "07:00-15:00", "17": "07:00-15:00", "18": "15:00-23:00", "19": "23:00-07:00", "20": "23:00-07:00", "21": "LIBRE", "22": "15:00-23:00", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "07:00-15:00", "27": "07:00-15:00", "28": "23:00-07:00", "29": "23:00-07:00", "30": "23:00-07:00", "31": "23:00-07:00"}, "1800": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "15:00-23:00", "4": "15:00-23:00", "5": "23:00-07:00", "6": "23:00-07:00", "7": "LIBRE", "8": "LIBRE", "9": "07:00-15:00", "10": "07:00-15:00", "11": "15:00-23:00", "12": "15:00-23:00", "13": "23:00-07:00", "14": "23:00-07:00", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "07:00-15:00", "19": "07:00-15:00", "20": "LIBRE", "21": "07:00-15:00", "22": "23:00-07:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "23:00-07:00", "26": "LIBRE", "27": "15:00-23:00", "28": "LIBRE", "29": "LIBRE", "30": "07:00-15:00", "31": "07:00-15:00"}, "1785": {"1": "15:00-23:00", "2": "15:00-23:00", "3": "23:00-07:00", "4": "23:00-07:00", "5": "LIBRE", "6": "LIBRE", "7": "07:00-15:00", "8": "07:00-15:00", "9": "15:00-23:00", "10": "15:00-23:00", "11": "VAC", "12": "VAC", "13": "VAC", "14": "VAC", "15": "VAC", "16": "VAC", "17": "VAC", "18": "LIBRE", "19": "LIBRE", "20": "15:00-23:00", "21": "LIBRE", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "07:00-15:00", "29": "07:00-15:00", "30": "15:00-23:00", "31": "15:00-23:00"}, "1787": {"1": "LIBRE", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "15:00-23:00", "8": "15:00-23:00", "9": "LIBRE", "10": "LIBRE", "11": "07:00-15:00", "12": "07:00-15:00", "13": "15:00-23:00", "14": "15:00-23:00", "15": "23:00-07:00", "16": "23:00-07:00", "17": "23:00-07:00", "18": "LIBRE", "19": "LIBRE", "20": "07:00-15:00", "21": "LIBRE", "22": "07:00-15:00", "23": "15:00-23:00", "24": "15:00-23:00", "25": "15:00-23:00", "26": "23:00-07:00", "27": "23:00-07:00", "28": "LIBRE", "29": "LIBRE", "30": "LIBRE", "31": "LIBRE"}, "1993": {"1": "23:00-07:00", "2": "23:00-07:00", "3": "LIBRE", "4": "LIBRE", "5": "07:00-15:00", "6": "07:00-15:00", "7": "23:00-07:00", "8": "23:00-07:00", "9": "23:00-07:00", "10": "23:00-07:00", "11": "LIBRE", "12": "LIBRE", "13": "07:00-15:00", "14": "07:00-15:00", "15": "15:00-23:00", "16": "15:00-23:00", "17": "15:00-23:00", "18": "23:00-07:00", "19": "LIBRE", "20": "LIBRE", "21": "15:00-23:00", "22": "LIBRE", "23": "07:00-15:00", "24": "07:00-15:00", "25": "07:00-15:00", "26": "15:00-23:00", "27": "LIBRE", "28": "15:00-23:00", "29": "15:00-23:00", "30": "LIBRE", "31": "LIBRE"}}}, "Noviembre": {"days": [{"d": 1, "w": "L"}, {"d": 2, "w": "M"}, {"d": 3, "w": "Mi"}, {"d": 4, "w": "J"}, {"d": 5, "w": "V"}, {"d": 6, "w": "S"}, {"d": 7, "w": "D"}, {"d": 8, "w": "L"}, {"d": 9, "w": "M"}, {"d": 10, "w": "Mi"}, {"d": 11, "w": "J"}, {"d": 12, "w": "V"}, {"d": 13, "w": "S"}, {"d": 14, "w": "D"}, {"d": 15, "w": "L"}, {"d": 16, "w": "M"}, {"d": 17, "w": "Mi"}, {"d": 18, "w": "J"}, {"d": 19, "w": "V"}, {"d": 20, "w": "S"}, {"d": 21, "w": "D"}, {"d": 22, "w": "L"}, {"d": 23, "w": "M"}, {"d": 24, "w": "Mi"}, {"d": 25, "w": "J"}, {"d": 26, "w": "V"}, {"d": 27, "w": "S"}, {"d": 28, "w": "D"}, {"d": 29, "w": "L"}, {"d": 30, "w": "M"}], "shifts": {"1144": {"1": "LIBRE", "2": "LIBRE", "3": "15:00-23:00", "4": "LIBRE", "5": "07:00-15:00", "6": "07:00-15:00", "7": "07:00-15:00", "8": "15:00-23:00", "9": "23:00-07:00", "10": "LIBRE", "11": "15:00-23:00", "12": "15:00-23:00", "13": "LIBRE", "14": "LIBRE", "15": "07:00-15:00", "16": "07:00-15:00", "17": "15:00-23:00", "18": "15:00-23:00", "19": "23:00-07:00", "20": "23:00-07:00", "21": "LIBRE", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "07:00-15:00", "26": "07:00-15:00", "27": "15:00-23:00", "28": "15:00-23:00", "29": "23:00-07:00", "30": "23:00-07:00"}, "1800": {"1": "15:00-23:00", "2": "15:00-23:00", "3": "23:00-07:00", "4": "23:00-07:00", "5": "LIBRE", "6": "LIBRE", "7": "LIBRE", "8": "07:00-15:00", "9": "07:00-15:00", "10": "07:00-15:00", "11": "23:00-07:00", "12": "23:00-07:00", "13": "23:00-07:00", "14": "23:00-07:00", "15": "LIBRE", "16": "LIBRE", "17": "07:00-15:00", "18": "07:00-15:00", "19": "LIBRE", "20": "07:00-15:00", "21": "15:00-23:00", "22": "15:00-23:00", "23": "23:00-07:00", "24": "23:00-07:00", "25": "LIBRE", "26": "LIBRE", "27": "07:00-15:00", "28": "07:00-15:00", "29": "LIBRE", "30": "07:00-15:00"}, "1785": {"1": "23:00-07:00", "2": "23:00-07:00", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "LIBRE", "7": "LIBRE", "8": "LIBRE", "9": "LIBRE", "10": "23:00-07:00", "11": "LIBRE", "12": "LIBRE", "13": "LIBRE", "14": "LIBRE", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "LIBRE", "19": "15:00-23:00", "20": "15:00-23:00", "21": "23:00-07:00", "22": "23:00-07:00", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "LIBRE", "29": "15:00-23:00", "30": "15:00-23:00"}, "1787": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "LIBRE", "4": "15:00-23:00", "5": "23:00-07:00", "6": "23:00-07:00", "7": "23:00-07:00", "8": "LIBRE", "9": "15:00-23:00", "10": "LIBRE", "11": "07:00-15:00", "12": "07:00-15:00", "13": "15:00-23:00", "14": "15:00-23:00", "15": "23:00-07:00", "16": "23:00-07:00", "17": "LIBRE", "18": "LIBRE", "19": "07:00-15:00", "20": "LIBRE", "21": "07:00-15:00", "22": "07:00-15:00", "23": "15:00-23:00", "24": "15:00-23:00", "25": "15:00-23:00", "26": "15:00-23:00", "27": "LIBRE", "28": "LIBRE", "29": "07:00-15:00", "30": "LIBRE"}, "1993": {"1": "LIBRE", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "15:00-23:00", "8": "23:00-07:00", "9": "LIBRE", "10": "15:00-23:00", "11": "LIBRE", "12": "LIBRE", "13": "07:00-15:00", "14": "07:00-15:00", "15": "15:00-23:00", "16": "15:00-23:00", "17": "23:00-07:00", "18": "23:00-07:00", "19": "LIBRE", "20": "LIBRE", "21": "LIBRE", "22": "LIBRE", "23": "07:00-15:00", "24": "07:00-15:00", "25": "23:00-07:00", "26": "23:00-07:00", "27": "23:00-07:00", "28": "23:00-07:00", "29": "LIBRE", "30": "LIBRE"}}}, "Diciembre": {"days": [{"d": 1, "w": "Mi"}, {"d": 2, "w": "J"}, {"d": 3, "w": "V"}, {"d": 4, "w": "S"}, {"d": 5, "w": "D"}, {"d": 6, "w": "L"}, {"d": 7, "w": "M"}, {"d": 8, "w": "Mi"}, {"d": 9, "w": "J"}, {"d": 10, "w": "V"}, {"d": 11, "w": "S"}, {"d": 12, "w": "D"}, {"d": 13, "w": "L"}, {"d": 14, "w": "M"}, {"d": 15, "w": "Mi"}, {"d": 16, "w": "J"}, {"d": 17, "w": "V"}, {"d": 18, "w": "S"}, {"d": 19, "w": "D"}, {"d": 20, "w": "L"}, {"d": 21, "w": "M"}, {"d": 22, "w": "Mi"}, {"d": 23, "w": "J"}, {"d": 24, "w": "V"}, {"d": 25, "w": "S"}, {"d": 26, "w": "D"}, {"d": 27, "w": "L"}, {"d": 28, "w": "M"}, {"d": 29, "w": "Mi"}, {"d": 30, "w": "J"}, {"d": 31, "w": "V"}], "shifts": {"1144": {"1": "LIBRE", "2": "15:00-23:00", "3": "LIBRE", "4": "LIBRE", "5": "07:00-15:00", "6": "07:00-15:00", "7": "15:00-23:00", "8": "15:00-23:00", "9": "23:00-07:00", "10": "23:00-07:00", "11": "LIBRE", "12": "LIBRE", "13": "23:00-07:00", "14": "23:00-07:00", "15": "LIBRE", "16": "LIBRE", "17": "07:00-15:00", "18": "07:00-15:00", "19": "07:00-15:00", "20": "07:00-15:00", "21": "15:00-23:00", "22": "15:00-23:00", "23": "LIBRE", "24": "15:00-23:00", "25": "LIBRE", "26": "LIBRE", "27": "07:00-15:00", "28": "07:00-15:00", "29": "LIBRE", "30": "07:00-15:00", "31": "15:00-23:00"}, "1800": {"1": "15:00-23:00", "2": "LIBRE", "3": "23:00-07:00", "4": "23:00-07:00", "5": "23:00-07:00", "6": "23:00-07:00", "7": "LIBRE", "8": "LIBRE", "9": "07:00-15:00", "10": "07:00-15:00", "11": "15:00-23:00", "12": "15:00-23:00", "13": "LIBRE", "14": "LIBRE", "15": "07:00-15:00", "16": "07:00-15:00", "17": "15:00-23:00", "18": "15:00-23:00", "19": "23:00-07:00", "20": "23:00-07:00", "21": "LIBRE", "22": "23:00-07:00", "23": "23:00-07:00", "24": "LIBRE", "25": "07:00-15:00", "26": "07:00-15:00", "27": "15:00-23:00", "28": "15:00-23:00", "29": "23:00-07:00", "30": "23:00-07:00", "31": "LIBRE"}, "1785": {"1": "23:00-07:00", "2": "23:00-07:00", "3": "LIBRE", "4": "LIBRE", "5": "LIBRE", "6": "LIBRE", "7": "07:00-15:00", "8": "07:00-15:00", "9": "15:00-23:00", "10": "15:00-23:00", "11": "23:00-07:00", "12": "23:00-07:00", "13": "LIBRE", "14": "LIBRE", "15": "LIBRE", "16": "LIBRE", "17": "LIBRE", "18": "LIBRE", "19": "15:00-23:00", "20": "15:00-23:00", "21": "LIBRE", "22": "LIBRE", "23": "LIBRE", "24": "LIBRE", "25": "LIBRE", "26": "LIBRE", "27": "LIBRE", "28": "LIBRE", "29": "07:00-15:00", "30": "15:00-23:00", "31": "23:00-07:00"}, "1787": {"1": "07:00-15:00", "2": "07:00-15:00", "3": "15:00-23:00", "4": "15:00-23:00", "5": "LIBRE", "6": "VAC", "7": "VAC", "8": "VAC", "9": "VAC", "10": "VAC", "11": "VAC", "12": "VAC", "13": "07:00-15:00", "14": "07:00-15:00", "15": "15:00-23:00", "16": "15:00-23:00", "17": "23:00-07:00", "18": "23:00-07:00", "19": "LIBRE", "20": "LIBRE", "21": "23:00-07:00", "22": "LIBRE", "23": "07:00-15:00", "24": "07:00-15:00", "25": "15:00-23:00", "26": "15:00-23:00", "27": "23:00-07:00", "28": "23:00-07:00", "29": "LIBRE", "30": "LIBRE", "31": "LIBRE"}, "1993": {"1": "LIBRE", "2": "LIBRE", "3": "07:00-15:00", "4": "07:00-15:00", "5": "15:00-23:00", "6": "15:00-23:00", "7": "23:00-07:00", "8": "23:00-07:00", "9": "LIBRE", "10": "LIBRE", "11": "07:00-15:00", "12": "07:00-15:00", "13": "15:00-23:00", "14": "15:00-23:00", "15": "23:00-07:00", "16": "23:00-07:00", "17": "LIBRE", "18": "LIBRE", "19": "LIBRE", "20": "LIBRE", "21": "07:00-15:00", "22": "07:00-15:00", "23": "15:00-23:00", "24": "23:00-07:00", "25": "23:00-07:00", "26": "23:00-07:00", "27": "LIBRE", "28": "LIBRE", "29": "15:00-23:00", "30": "LIBRE", "31": "07:00-15:00"}}}}};
+
+    const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+    // ESTADO GLOBAL DE LA APLICACIÓN
+    let appState = {
+      guards: [],
+      schedule: {},
+      swaps: [],
+      messages: [],
+      pinnedNotice: "Verificar cierre de puertas exteriores a las 23:00h y registro de novedades en parte diario.",
+      activeUserId: "1144",
+      firebaseUrl: "",
+      onedriveLink: ""
+    };
+
+    let selectedCell = null;
+    let deferredPrompt = null;
+
+    // INICIALIZACIÓN
+    function initApp() {
+      const saved = localStorage.getItem("segurex_app_state_v1");
+      if (saved) {
+        appState = JSON.parse(saved);
+      } else {
+        appState.guards = INITIAL_DATA.guards;
+        appState.schedule = INITIAL_DATA.schedule;
+        appState.messages = [
+          { id: 1, authorId: "1144", authorName: "Víctor Manuel Vadillo", text: "Cuadrante anual 2027 cargado desde OneDrive. Revisad vuestros turnos.", time: "08:00" },
+          { id: 2, authorId: "1800", authorName: "Israel Morato", text: "Recibido, todo correcto por mi parte.", time: "08:15" }
+        ];
+        saveState();
+      }
+
+      // Poblar selector de meses
+      const mSelect = document.getElementById("monthSelect");
+      MONTHS.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m + " 2027";
+        mSelect.appendChild(opt);
+      });
+
+      if (appState.firebaseUrl) {
+        document.getElementById("firebaseUrlInput").value = appState.firebaseUrl;
+        startCloudPolling();
+      }
+      if (appState.onedriveLink) {
+        document.getElementById("onedriveLinkInput").value = appState.onedriveLink;
+        const btn = document.getElementById("openOneDriveBtn");
+        btn.href = appState.onedriveLink;
+        btn.classList.remove("hidden");
+      }
+
+      document.getElementById("pinnedNoticeText").textContent = appState.pinnedNotice;
+      renderAll();
+      setupPWA();
+    }
+
+    function saveState() {
+      localStorage.setItem("segurex_app_state_v1", JSON.stringify(appState));
+      pushToCloud();
+    }
+
+    // SINCRONIZACIÓN NUBE (FIREBASE REST API SIN DEPENDENCIAS)
+    async function pushToCloud() {
+      if (!appState.firebaseUrl) return;
+      const url = appState.firebaseUrl.replace(/\/$/, "") + "/segurex10212.json";
+      try {
+        setSyncStatus("Sincronizando...", "bg-amber-400");
+        await fetch(url, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            guards: appState.guards,
+            schedule: appState.schedule,
+            swaps: appState.swaps,
+            messages: appState.messages,
+            pinnedNotice: appState.pinnedNotice,
+            updatedAt: Date.now()
+          })
+        });
+        setSyncStatus("Nube actualizada", "bg-emerald-400");
+      } catch (e) {
+        setSyncStatus("Modo sin conexión", "bg-red-400");
+      }
+    }
+
+    async function pullFromCloud() {
+      if (!appState.firebaseUrl) return;
+      const url = appState.firebaseUrl.replace(/\/$/, "") + "/segurex10212.json";
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.guards) {
+          appState.guards = data.guards;
+          appState.schedule = data.schedule || appState.schedule;
+          appState.swaps = data.swaps || [];
+          appState.messages = data.messages || [];
+          if (data.pinnedNotice) appState.pinnedNotice = data.pinnedNotice;
+          localStorage.setItem("segurex_app_state_v1", JSON.stringify(appState));
+          document.getElementById("pinnedNoticeText").textContent = appState.pinnedNotice;
+          renderAll();
+          setSyncStatus("Conectado en tiempo real", "bg-emerald-400");
+        }
+      } catch (e) {
+        setSyncStatus("Error de red", "bg-red-400");
+      }
+    }
+
+    function startCloudPolling() {
+      pullFromCloud();
+      setInterval(pullFromCloud, 5000); // Actualiza cada 5 segundos en todos los dispositivos
+    }
+
+    function setSyncStatus(text, dotClass) {
+      document.getElementById("syncStatusText").textContent = text;
+      const dot = document.getElementById("syncIndicator");
+      dot.className = "inline-block w-2 h-2 rounded-full " + dotClass;
+    }
+
+    function saveCloudConfig() {
+      const val = document.getElementById("firebaseUrlInput").value.trim();
+      appState.firebaseUrl = val;
+      saveState();
+      if (val) {
+        startCloudPolling();
+        alert("Conectado a Firebase. Todos los dispositivos con esta URL se actualizarán automáticamente.");
+      }
+    }
+
+    function saveOneDriveLink() {
+      const val = document.getElementById("onedriveLinkInput").value.trim();
+      appState.onedriveLink = val;
+      saveState();
+      if (val) {
+        const btn = document.getElementById("openOneDriveBtn");
+        btn.href = val;
+        btn.classList.remove("hidden");
+      }
+    }
+
+    // NAVEGACIÓN ENTRE PESTAÑAS
+    function switchTab(tab) {
+      ["cuadrante", "cambios", "chat", "equipo"].forEach(t => {
+        document.getElementById("tab-" + t).classList.add("hidden");
+        const nav = document.getElementById("nav-" + t);
+        nav.classList.remove("text-blue-600", "font-semibold");
+        nav.classList.add("text-slate-500");
+      });
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+      const activeNav = document.getElementById("nav-" + tab);
+      activeNav.classList.remove("text-slate-500");
+      activeNav.classList.add("text-blue-600", "font-semibold");
+      if (tab === "chat") {
+        const box = document.getElementById("chatMessages");
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function renderAll() {
+      renderUserSelect();
+      renderSchedule();
+      renderSwaps();
+      renderChat();
+      renderGuardsAdmin();
+    }
+
+    function renderUserSelect() {
+      const sel = document.getElementById("activeUserSelect");
+      sel.innerHTML = "";
+      appState.guards.forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g.id;
+        opt.textContent = g.name.split(" ")[0] + " (" + g.id + ")";
+        if (g.id === appState.activeUserId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function changeActiveUser() {
+      appState.activeUserId = document.getElementById("activeUserSelect").value;
+      renderAll();
+    }
+
+    // CÁLCULO DE HORAS Y RENDER DEL CUADRANTE
+    function getShiftShort(val) {
+      if (!val || val === "LIBRE") return { code: "L", cls: "shift-L", hours: 0, noct: 0 };
+      if (val.startsWith("07:00")) return { code: "M", cls: "shift-M", hours: 8, noct: 0 };
+      if (val.startsWith("15:00")) return { code: "T", cls: "shift-T", hours: 8, noct: 1 };
+      if (val.startsWith("23:00")) return { code: "N", cls: "shift-N", hours: 8, noct: 7 };
+      if (val === "VAC") return { code: "VAC", cls: "shift-V", hours: 0, noct: 0 };
+      return { code: val.substring(0, 3), cls: "shift-L", hours: 8, noct: 0 };
+    }
+
+    function prevMonth() {
+      const sel = document.getElementById("monthSelect");
+      if (sel.selectedIndex > 0) { sel.selectedIndex--; renderAll(); }
+    }
+
+    function nextMonth() {
+      const sel = document.getElementById("monthSelect");
+      if (sel.selectedIndex < MONTHS.length - 1) { sel.selectedIndex++; renderAll(); }
+    }
+
+    function renderSchedule() {
+      const month = document.getElementById("monthSelect").value || "Enero";
+      const monthData = appState.schedule[month];
+      if (!monthData) return;
+
+      const thead = document.getElementById("scheduleHead");
+      const tbody = document.getElementById("scheduleBody");
+      const tfoot = document.getElementById("scheduleFoot");
+      const cards = document.getElementById("summaryCards");
+
+      // Cabecera
+      let headHtml = `<tr><th class="sticky-col text-left px-3 py-2.5 min-w-[165px] font-bold text-slate-800 border-r">Vigilante (TIP)</th>`;
+      monthData.days.forEach(d => {
+        const isWknd = d.w === "S" || d.w === "D";
+        headHtml += `<th class="px-1.5 py-1.5 text-center min-w-[36px] ${isWknd ? 'bg-red-50/70 text-red-700' : ''}">
+          <div class="text-[10px] font-normal">${d.w}</div>
+          <div class="font-bold">${d.d}</div>
+        </th>`;
+      });
+      headHtml += `<th class="px-2.5 py-2 text-center bg-slate-100 border-l">Horas</th></tr>`;
+      thead.innerHTML = headHtml;
+
+      // Filas de vigilantes
+      let bodyHtml = "";
+      let cardsHtml = "";
+      const dailyCoverage = new Array(monthData.days.length).fill(0);
+
+      appState.guards.forEach(g => {
+        const gShifts = monthData.shifts[g.id] || {};
+        let totalHours = 0;
+        let totalNoct = 0;
+        let daysWorked = 0;
+
+        bodyHtml += `<tr class="hover:bg-slate-50/80">
+          <td class="sticky-col px-3 py-2 border-r font-medium text-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g.color}"></span>
+              <div class="truncate">
+                <div class="text-xs font-bold leading-tight truncate">${g.name}</div>
+                <div class="text-[10px] text-slate-400">TIP: ${g.id}</div>
+              </div>
+            </div>
+          </td>`;
+
+        monthData.days.forEach((d, idx) => {
+          const raw = gShifts[String(d.d)] || "LIBRE";
+          const info = getShiftShort(raw);
+          totalHours += info.hours;
+          totalNoct += info.noct;
+          if (info.hours > 0) {
+            daysWorked++;
+            dailyCoverage[idx]++;
+          }
+
+          bodyHtml += `<td class="p-1 text-center">
+            <button onclick="openCellModal('${month}', '${g.id}', '${d.d}')" class="w-8 h-8 rounded-md font-bold text-xs flex items-center justify-center mx-auto transition transform active:scale-90 ${info.cls}">
+              ${info.code}
+            </button>
+          </td>`;
+        });
+
+        bodyHtml += `<td class="px-2.5 py-2 text-center font-bold bg-slate-50 border-l text-slate-800">${totalHours}h</td></tr>`;
+
+        cardsHtml += `<div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${g.color}"></span>
+              <span class="font-bold text-xs text-slate-800">${g.name}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">${daysWorked} turnos · ${totalNoct}h nocturnas</div>
+          </div>
+          <div class="text-right">
+            <div class="text-base font-extrabold text-blue-600">${totalHours}h</div>
+            <div class="text-[10px] text-slate-400">Total mes</div>
+          </div>
+        </div>`;
+      });
+
+      tbody.innerHTML = bodyHtml;
+      cards.innerHTML = cardsHtml;
+
+      // Pie con cobertura diaria (Objetivo: 3 turnos/día)
+      let footHtml = `<tr><td class="sticky-col px-3 py-2 border-r text-xs text-slate-600">Cobertura (Obj. 3)</td>`;
+      dailyCoverage.forEach(c => {
+        const ok = c === 3;
+        footHtml += `<td class="px-1 py-2 text-center text-xs ${ok ? 'text-emerald-700' : 'bg-red-100 text-red-700 font-extrabold'}">${c}</td>`;
+      });
+      footHtml += `<td class="px-2 py-2 text-center text-xs bg-slate-100 border-l">-</td></tr>`;
+      tfoot.innerHTML = footHtml;
+    }
+
+    // EDICIÓN DE CELDA Y SOLICITUD DE CAMBIO
+    function openCellModal(month, guardId, day) {
+      selectedCell = { month, guardId, day };
+      const guard = appState.guards.find(g => g.id === guardId);
+      const currentShift = appState.schedule[month].shifts[guardId][day] || "LIBRE";
+
+      document.getElementById("cellModalTitle").textContent = `Día ${day} de ${month} 2027`;
+      document.getElementById("cellModalInfo").innerHTML = `<strong>Vigilante:</strong> ${guard.name} (${guard.id})<br><strong>Turno actual:</strong> ${currentShift}`;
+
+      const sel = document.getElementById("cellSwapTargetGuard");
+      sel.innerHTML = "";
+      appState.guards.filter(g => g.id !== guardId).forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g.id;
+        const theirShift = appState.schedule[month].shifts[g.id][day] || "LIBRE";
+        opt.textContent = `${g.name} (tiene: ${theirShift})`;
+        sel.appendChild(opt);
+      });
+
+      document.getElementById("cellModal").classList.remove("hidden");
+      document.getElementById("cellModal").classList.add("flex");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+      document.getElementById(id).classList.remove("flex");
+    }
+
+    function applyDirectShift(newShift) {
+      if (!selectedCell) return;
+      const { month, guardId, day } = selectedCell;
+      appState.schedule[month].shifts[guardId][day] = newShift;
+      saveState();
+      closeModal("cellModal");
+      renderSchedule();
+    }
+
+    function submitCellSwapRequest() {
+      if (!selectedCell) return;
+      const { month, guardId, day } = selectedCell;
+      const targetId = document.getElementById("cellSwapTargetGuard").value;
+      const note = document.getElementById("cellSwapNote").value.trim() || "Cambio de turno solicitado";
+
+      appState.swaps.unshift({
+        id: Date.now(),
+        month,
+        day,
+        fromGuardId: guardId,
+        toGuardId: targetId,
+        note,
+        status: "PENDIENTE",
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      saveState();
+      closeModal("cellModal");
+      renderSwaps();
+      switchTab("cambios");
+    }
+
+    // GESTIÓN DE CAMBIOS DE SERVICIO
+    function openNewSwapModal() {
+      const mSel = document.getElementById("swapMonth");
+      mSel.innerHTML = "";
+      MONTHS.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        mSel.appendChild(opt);
+      });
+      mSel.value = document.getElementById("monthSelect").value;
+      updateSwapDays();
+
+      const gSel = document.getElementById("swapTargetGuard");
+      gSel.innerHTML = "";
+      appState.guards.filter(g => g.id !== appState.activeUserId).forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g.id;
+        opt.textContent = g.name;
+        gSel.appendChild(opt);
+      });
+
+      document.getElementById("newSwapModal").classList.remove("hidden");
+      document.getElementById("newSwapModal").classList.add("flex");
+    }
+
+    function updateSwapDays() {
+      const m = document.getElementById("swapMonth").value;
+      const dSel = document.getElementById("swapDay");
+      dSel.innerHTML = "";
+      appState.schedule[m].days.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d.d;
+        opt.textContent = `${d.d} (${d.w})`;
+        dSel.appendChild(opt);
+      });
+    }
+
+    function createSwapFromModal() {
+      const month = document.getElementById("swapMonth").value;
+      const day = document.getElementById("swapDay").value;
+      const targetId = document.getElementById("swapTargetGuard").value;
+      const note = document.getElementById("swapNoteInput").value.trim() || "Permuta de servicio";
+
+      appState.swaps.unshift({
+        id: Date.now(),
+        month,
+        day,
+        fromGuardId: appState.activeUserId,
+        toGuardId: targetId,
+        note,
+        status: "PENDIENTE",
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      saveState();
+      closeModal("newSwapModal");
+      renderSwaps();
+    }
+
+    function renderSwaps() {
+      const list = document.getElementById("swapsList");
+      const badge = document.getElementById("pendingSwapsBadge");
+      const pendingCount = appState.swaps.filter(s => s.status === "PENDIENTE").length;
+
+      if (pendingCount > 0) {
+        badge.textContent = pendingCount;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      if (appState.swaps.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-xl p-8 text-center text-slate-400 text-sm border border-slate-200">No hay solicitudes de cambio registradas.</div>`;
+        return;
+      }
+
+      list.innerHTML = appState.swaps.map(s => {
+        const fromG = appState.guards.find(g => g.id === s.fromGuardId) || { name: s.fromGuardId };
+        const toG = appState.guards.find(g => g.id === s.toGuardId) || { name: s.toGuardId };
+        const shiftFrom = appState.schedule[s.month]?.shifts[s.fromGuardId]?.[s.day] || "-";
+        const shiftTo = appState.schedule[s.month]?.shifts[s.toGuardId]?.[s.day] || "-";
+
+        const statusBadge = s.status === "PENDIENTE"
+          ? `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[11px] font-bold">Pendiente</span>`
+          : s.status === "APROBADO"
+          ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[11px] font-bold">Aprobado y Aplicado</span>`
+          : `<span class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full text-[11px] font-bold">Rechazado</span>`;
+
+        const actions = s.status === "PENDIENTE" ? `
+          <div class="flex gap-2 mt-3 pt-3 border-t border-slate-100">
+            <button onclick="approveSwap(${s.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 rounded-lg">
+              <i class="fa-solid fa-check mr-1"></i> Aprobar e Intercambiar Turnos
+            </button>
+            <button onclick="rejectSwap(${s.id})" class="px-3 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold py-2 rounded-lg">
+              Rechazar
+            </button>
+          </div>` : "";
+
+        return `<div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="text-xs font-bold text-blue-600">Día ${s.day} de ${s.month} 2027</span>
+              <h4 class="font-bold text-sm text-slate-800 mt-0.5">${fromG.name} ⇄ ${toG.name}</h4>
+            </div>
+            ${statusBadge}
+          </div>
+          <div class="mt-2 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+            <div>• <strong>${fromG.name}:</strong> ${shiftFrom} → pasará a <strong>${shiftTo}</strong></div>
+            <div>• <strong>${toG.name}:</strong> ${shiftTo} → pasará a <strong>${shiftFrom}</strong></div>
+            <div class="mt-1 text-slate-500 italic">"${s.note}"</div>
+          </div>
+          ${actions}
+        </div>`;
+      }).join("");
+    }
+
+    function approveSwap(swapId) {
+      const s = appState.swaps.find(x => x.id === swapId);
+      if (!s || s.status !== "PENDIENTE") return;
+
+      // Intercambiar los turnos automáticamente en el cuadrante
+      const s1 = appState.schedule[s.month].shifts[s.fromGuardId][s.day];
+      const s2 = appState.schedule[s.month].shifts[s.toGuardId][s.day];
+      appState.schedule[s.month].shifts[s.fromGuardId][s.day] = s2;
+      appState.schedule[s.month].shifts[s.toGuardId][s.day] = s1;
+      s.status = "APROBADO";
+
+      // Notificar en el chat
+      appState.messages.push({
+        id: Date.now(),
+        authorId: "SYSTEM",
+        authorName: "Sistema Cuadrante",
+        text: `✅ Cambio aprobado para el ${s.day} de ${s.month}: turnos intercambiados automáticamente.`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      saveState();
+      renderAll();
+    }
+
+    function rejectSwap(swapId) {
+      const s = appState.swaps.find(x => x.id === swapId);
+      if (!s) return;
+      s.status = "RECHAZADO";
+      saveState();
+      renderSwaps();
+    }
+
+    // CHAT INTERNO
+    function renderChat() {
+      const box = document.getElementById("chatMessages");
+      box.innerHTML = appState.messages.map(m => {
+        if (m.authorId === "SYSTEM") {
+          return `<div class="text-center"><span class="inline-block bg-slate-200 text-slate-700 text-[11px] px-3 py-1 rounded-full">${m.text}</span></div>`;
+        }
+        const isMe = m.authorId === appState.activeUserId;
+        return `<div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+          <span class="text-[10px] text-slate-400 mb-0.5 px-1">${isMe ? 'Tú' : m.authorName} · ${m.time}</span>
+          <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm shadow-sm ${isMe ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'}">
+            ${m.text}
+          </div>
+        </div>`;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const me = appState.guards.find(g => g.id === appState.activeUserId);
+
+      appState.messages.push({
+        id: Date.now(),
+        authorId: appState.activeUserId,
+        authorName: me ? me.name : appState.activeUserId,
+        text,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      input.value = "";
+      saveState();
+      renderChat();
+    }
+
+    function editPinnedNotice() {
+      const next = prompt("Editar consigna fija para todo el equipo:", appState.pinnedNotice);
+      if (next !== null && next.trim() !== "") {
+        appState.pinnedNotice = next.trim();
+        document.getElementById("pinnedNoticeText").textContent = appState.pinnedNotice;
+        saveState();
+      }
+    }
+
+    // GESTIÓN Y EDICIÓN DE VIGILANTES
+    function renderGuardsAdmin() {
+      const list = document.getElementById("guardsAdminList");
+      list.innerHTML = appState.guards.map(g => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:${g.color}"></span>
+            <div>
+              <div class="font-bold text-sm text-slate-800">${g.name}</div>
+              <div class="text-xs text-slate-500">TIP: ${g.id} · ${g.role}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openGuardModal('${g.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">
+              <i class="fa-solid fa-pen"></i> Editar
+            </button>
+            <button onclick="deleteGuard('${g.id}')" class="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openGuardModal(guardId = null) {
+      if (guardId) {
+        const g = appState.guards.find(x => x.id === guardId);
+        document.getElementById("guardModalTitle").textContent = "Editar Vigilante";
+        document.getElementById("editGuardOriginalId").value = g.id;
+        document.getElementById("guardNameInput").value = g.name;
+        document.getElementById("guardTipInput").value = g.id;
+        document.getElementById("guardRoleInput").value = g.role;
+        document.getElementById("guardColorInput").value = g.color;
+      } else {
+        document.getElementById("guardModalTitle").textContent = "Nuevo Vigilante";
+        document.getElementById("editGuardOriginalId").value = "";
+        document.getElementById("guardNameInput").value = "";
+        document.getElementById("guardTipInput").value = "";
+        document.getElementById("guardRoleInput").value = "Vigilante";
+        document.getElementById("guardColorInput").value = "#0284c7";
+      }
+      document.getElementById("guardModal").classList.remove("hidden");
+      document.getElementById("guardModal").classList.add("flex");
+    }
+
+    function saveGuard() {
+      const origId = document.getElementById("editGuardOriginalId").value;
+      const name = document.getElementById("guardNameInput").value.trim();
+      const tip = document.getElementById("guardTipInput").value.trim();
+      const role = document.getElementById("guardRoleInput").value;
+      const color = document.getElementById("guardColorInput").value;
+
+      if (!name || !tip) return alert("Introduce nombre y número TIP.");
+
+      if (origId) {
+        const g = appState.guards.find(x => x.id === origId);
+        g.name = name;
+        g.role = role;
+        g.color = color;
+        if (origId !== tip) {
+          g.id = tip;
+          MONTHS.forEach(m => {
+            appState.schedule[m].shifts[tip] = appState.schedule[m].shifts[origId];
+            delete appState.schedule[m].shifts[origId];
+          });
+        }
+      } else {
+        appState.guards.push({ id: tip, name, full: `${name} (${tip})`, role, color });
+        MONTHS.forEach(m => {
+          const emptyShifts = {};
+          appState.schedule[m].days.forEach(d => emptyShifts[String(d.d)] = "LIBRE");
+          appState.schedule[m].shifts[tip] = emptyShifts;
+        });
+      }
+
+      saveState();
+      closeModal("guardModal");
+      renderAll();
+    }
+
+    function deleteGuard(id) {
+      if (appState.guards.length <= 1) return alert("Debe quedar al menos un vigilante.");
+      if (!confirm("¿Eliminar este vigilante del cuadrante?")) return;
+      appState.guards = appState.guards.filter(g => g.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    // IMPORTAR Y EXPORTAR EXCEL DE ONEDRIVE (FORMATO SEGUREX UNIFICADO)
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+        let updatedMonths = 0;
+
+        MONTHS.forEach(m => {
+          if (!workbook.Sheets[m]) return;
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[m], { header: 1 });
+          if (rows.length < 6) return;
+
+          const dayHeaders = rows[2]; // Fila 3: DÍA DEL MES
+          const dowHeaders = rows[3]; // Fila 4: DÍA SEMANA
+          const days = [];
+          for (let c = 1; c < dayHeaders.length; c++) {
+            if (typeof dayHeaders[c] === "number") {
+              days.push({ c, d: dayHeaders[c], w: dowHeaders[c] || "" });
+            } else break;
+          }
+
+          const newShifts = {};
+          for (let r = 4; r < rows.length; r++) {
+            const cellName = rows[r][0];
+            if (!cellName || String(cellName).includes("DESGLOSE")) break;
+            const rawStr = String(cellName).trim();
+            const match = rawStr.match(/\(([^)]+)\)/);
+            const tip = match ? match[1].trim() : rawStr;
+
+            // Si es un vigilante nuevo en el Excel, añadirlo automáticamente
+            if (!appState.guards.some(g => g.id === tip)) {
+              const cleanName = rawStr.replace(/\([^)]+\)/, "").trim();
+              appState.guards.push({ id: tip, name: cleanName, full: rawStr, role: "Vigilante", color: "#4f46e5" });
+            }
+
+            newShifts[tip] = {};
+            days.forEach(d => {
+              newShifts[tip][String(d.d)] = rows[r][d.c] ? String(rows[r][d.c]).trim() : "LIBRE";
+            });
+          }
+
+          appState.schedule[m] = {
+            days: days.map(x => ({ d: x.d, w: x.w })),
+            shifts: newShifts
+          };
+          updatedMonths++;
+        });
+
+        saveState();
+        renderAll();
+        alert(`✅ Cuadrante actualizado correctamente desde Excel (${updatedMonths} meses importados).`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportToExcel() {
+      const wb = XLSX.utils.book_new();
+      MONTHS.forEach(m => {
+        const mData = appState.schedule[m];
+        const header1 = ["DÍA DEL MES", ...mData.days.map(d => d.d), "Total Horas"];
+        const header2 = ["DÍA SEMANA", ...mData.days.map(d => d.w), ""];
+        const aoa = [
+          [`CUADRANTE UNIFICADO — ${m.toUpperCase()} 2027 | SERVICIO 10212`],
+          [],
+          header1,
+          header2
+        ];
+
+        appState.guards.forEach(g => {
+          let hrs = 0;
+          const row = [`${g.name} (${g.id})`];
+          mData.days.forEach(d => {
+            const s = mData.shifts[g.id]?.[String(d.d)] || "LIBRE";
+            row.push(s);
+            hrs += getShiftShort(s).hours;
+          });
+          row.push(hrs);
+          aoa.push(row);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        XLSX.utils.book_append_sheet(wb, ws, m);
+      });
+      XLSX.writeFile(wb, "Cuadrante_Actualizado_Segurex_2027.xlsx");
+    }
+
+    // PWA INSTALABLE (MANIFEST DINÁMICO)
+    function setupPWA() {
+      const manifest = {
+        name: "Cuadrante Segurex 06 — CAM Isabel de Moctezuma",
+        short_name: "Cuadrante 10212",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [{
+          src: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#2563eb"/><text x="50" y="66" font-size="52" text-anchor="middle" fill="white" font-family="sans-serif" font-weight="bold">S6</text></svg>'),
+          sizes: "192x192",
+          type: "image/svg+xml"
+        }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById("installPwaBtn").classList.remove("hidden");
+      });
+    }
+
+    async function installPWA() {
+      if (!deferredPrompt) {
+        alert("Para instalar en iPhone/Android: pulsa el menú de tu navegador (Compartir o ⋮) y selecciona 'Añadir a pantalla de inicio' o 'Instalar aplicación'.");
+        return;
+      }
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById("installPwaBtn").classList.add("hidden");
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
